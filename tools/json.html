@@ -10,7 +10,7 @@
   :root[data-theme="dark"]{--mark:#fde047;--mark-t:#111}
   :root[data-theme="light"]{--mark:#ffe27a;--mark-t:#111}
   html,body{height:100%}
-  .wrap{height:100vh;display:flex;flex-direction:column;padding:16px;gap:12px}
+  body>.wrap{width:100%;height:100vh;max-width:none!important;margin:0!important;display:flex;flex-direction:column;padding:12px 14px;gap:10px}
   .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .bar h1{font-size:16px;font-weight:700;margin-right:8px}
   button{font-size:13px;font-family:inherit;border:none;cursor:pointer;border-radius:7px;padding:7px 13px;transition:.15s;background:transparent;color:var(--text2);border:1px solid var(--border2)}
@@ -20,7 +20,7 @@
   .search{margin-left:auto;display:flex;align-items:center;gap:6px}
   input[type=text]{font-family:inherit;font-size:13px;background:var(--bg-input);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:7px 10px;outline:none;width:220px}
   input:focus{border-color:var(--accent)}
-  .cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0}
+  .cols{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-height:0}
   @media(max-width:760px){.cols{grid-template-columns:1fr}}
   .panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
   .panel-h{padding:8px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text2);font-weight:600;display:flex;align-items:center;gap:8px}
@@ -31,7 +31,8 @@
   .ok{color:var(--green)}
   .empty{color:var(--text3);padding:12px}
   /* tree */
-  .jnode>.jhead{cursor:pointer;user-select:none;white-space:nowrap}
+  .jnode>.jhead{cursor:pointer;user-select:none;white-space:nowrap;display:flex;align-items:center;min-height:25px}
+  .jleaf{display:flex;align-items:center;min-height:25px}
   .jtoggle{display:inline-block;width:14px;color:var(--text3);transition:transform .12s}
   .jnode.collapsed>.jtoggle,.jnode.collapsed>.jhead .jtoggle{transform:rotate(-90deg)}
   .jchildren{padding-left:20px;border-left:1px dashed var(--border);margin-left:6px}
@@ -47,6 +48,15 @@
   .jval-number{color:var(--yellow)}
   .jval-boolean{color:var(--purple)}
   .jval-null{color:var(--text3)}
+  .jkey,.jval{cursor:text;border-radius:4px}
+  .jkey:hover,.jval:hover{background:var(--bg-hover);outline:3px solid var(--bg-hover)}
+  .jactions{display:inline-flex;gap:4px;margin-left:9px;opacity:0;transition:.12s}
+  .jhead:hover>.jactions,.jleaf:hover>.jactions{opacity:1}
+  .jact{border:0;background:transparent;color:var(--text3);font-size:11px;padding:1px 5px;border-radius:4px;cursor:pointer}
+  .jact:hover{background:var(--bg-hover);color:var(--accent)}
+  .jact.danger:hover{color:var(--red)}
+  .jedit{min-width:100px;max-width:360px;background:var(--bg-input);color:var(--text);border:1px solid var(--accent);border-radius:5px;padding:2px 6px;font:inherit;outline:none}
+  .edit-tip{color:var(--text3);font-weight:400;margin-left:6px}
   mark{background:var(--mark);color:var(--mark-t);border-radius:2px;padding:0 1px}
 </style>
 </head>
@@ -70,7 +80,7 @@
       <textarea id="jsonInput" spellcheck="false" placeholder='在此粘贴 JSON，例如 {"name":"张三","tags":[1,2,3]}'></textarea>
     </div>
     <div class="panel">
-      <div class="panel-h">结构（点击折叠/展开） <span id="outStat" class="stat"></span></div>
+      <div class="panel-h">结构（双击编辑，悬停可增删） <span id="outStat" class="stat"></span></div>
       <div id="tree" class="tree"><div class="empty">在左侧粘贴 JSON…</div></div>
     </div>
   </div>
@@ -93,12 +103,39 @@ function build(){
   try{ data=JSON.parse(txt); }
   catch(e){ tree.innerHTML='<div class="err">✗ 解析失败：'+esc(e.message)+'</div>'; outStat.textContent=''; hasData=false; return; }
   currentData=data; hasData=true;
-  tree.innerHTML=''; tree.appendChild(renderValue(null,data));
+  tree.innerHTML=''; tree.appendChild(renderValue(null,data,[]));
   outStat.innerHTML='<span class="ok">✓ 合法 JSON</span>';
   applySearch();
 }
 
-function renderValue(key,value){
+function action(label,title,handler,danger){
+  const btn=el('button','jact'+(danger?' danger':''));
+  btn.type='button'; btn.textContent=label; btn.title=title;
+  btn.addEventListener('click',e=>{ e.stopPropagation(); handler(); });
+  return btn;
+}
+
+function actions(){
+  return el('span','jactions');
+}
+
+function renderKey(key,path){
+  const k=span('jkey',JSON.stringify(key));
+  k.dataset.raw=k.textContent;
+  if(typeof key==='number'){
+    k.style.cursor='default';
+    return k;
+  }
+  k.title='双击修改键名';
+  k.addEventListener('click',e=>e.stopPropagation());
+  k.addEventListener('dblclick',e=>{
+    e.stopPropagation();
+    beginEdit(k,String(key),next=>renameKey(path,next));
+  });
+  return k;
+}
+
+function renderValue(key,value,path){
   const type = value===null?'null':Array.isArray(value)?'array':typeof value;
   if(type==='object'||type==='array'){
     const entries = type==='array'? value.map((v,i)=>[i,v]) : Object.entries(value);
@@ -106,23 +143,130 @@ function renderValue(key,value){
     const node=el('div','jnode');
     const head=el('div','jhead');
     head.appendChild(span('jtoggle','▾'));
-    if(key!==null){ const k=span('jkey',JSON.stringify(key)); k.dataset.raw=k.textContent; head.appendChild(k); head.appendChild(span('jpunc',': ')); }
+    if(key!==null){ head.appendChild(renderKey(key,path)); head.appendChild(span('jpunc',': ')); }
     head.appendChild(span('jbrace',open));
     head.appendChild(span('jcount',' '+entries.length+' 项 '));
     head.appendChild(span('jellipsis',' … '+close));
     const children=el('div','jchildren');
-    entries.forEach(([k,v])=>children.appendChild(renderValue(k,v)));
+    entries.forEach(([k,v])=>children.appendChild(renderValue(k,v,path.concat(k))));
     const foot=el('div','jfoot'); foot.appendChild(span('jbrace',close));
+    const tools=actions();
+    tools.appendChild(action('＋','新增成员',()=>addChild(path,type)));
+    if(path.length) tools.appendChild(action('删除','删除该结构',()=>deleteAt(path),true));
+    head.appendChild(tools);
     node.appendChild(head); node.appendChild(children); node.appendChild(foot);
-    head.addEventListener('click',()=>node.classList.toggle('collapsed'));
+    head.addEventListener('click',e=>{
+      if(!e.target.closest('.jactions,.jkey,.jedit')) node.classList.toggle('collapsed');
+    });
     return node;
   }
   const row=el('div','jleaf');
-  if(key!==null){ const k=span('jkey',JSON.stringify(key)); k.dataset.raw=k.textContent; row.appendChild(k); row.appendChild(span('jpunc',': ')); }
+  if(key!==null){ row.appendChild(renderKey(key,path)); row.appendChild(span('jpunc',': ')); }
   const v=span('jval jval-'+type, type==='string'?JSON.stringify(value):String(value));
   v.dataset.raw=v.textContent;
+  v.title='双击修改值';
+  v.addEventListener('dblclick',()=>beginEdit(v,JSON.stringify(value),next=>editValue(path,next)));
   row.appendChild(v);
+  const tools=actions();
+  tools.appendChild(action('编辑','修改该值',()=>beginEdit(v,JSON.stringify(value),next=>editValue(path,next))));
+  if(path.length) tools.appendChild(action('删除','删除该成员',()=>deleteAt(path),true));
+  row.appendChild(tools);
   return row;
+}
+
+function beginEdit(node,initial,onCommit){
+  if(document.querySelector('.jedit')) return;
+  const editor=el('input','jedit');
+  editor.type='text'; editor.value=initial;
+  node.replaceWith(editor);
+  editor.focus(); editor.select();
+  let finished=false;
+  function finish(save){
+    if(finished)return;
+    finished=true;
+    if(save && onCommit(editor.value)===false){
+      finished=false; editor.focus(); editor.select(); return;
+    }
+    if(!save) build();
+  }
+  editor.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){ e.preventDefault(); finish(true); }
+    if(e.key==='Escape'){ e.preventDefault(); finish(false); }
+  });
+  editor.addEventListener('blur',()=>finish(true));
+}
+
+function getParent(path){
+  let parent=currentData;
+  for(let i=0;i<path.length-1;i++) parent=parent[path[i]];
+  return parent;
+}
+
+function syncToInput(){
+  const source=input.value;
+  const multiline=/[\r\n]/.test(source);
+  let indent;
+  if(multiline){
+    const match=source.match(/\n([ \t]+)\S/);
+    indent=match ? (match[1][0]==='\t' ? '\t' : Math.min(match[1].length,10)) : 2;
+  }
+  input.value=multiline ? JSON.stringify(currentData,null,indent) : JSON.stringify(currentData);
+  build();
+}
+
+function editValue(path,raw){
+  let next;
+  try{ next=JSON.parse(raw); }
+  catch(e){ alert('值必须是合法 JSON。字符串请保留双引号，例如 \"文本\"。'); return false; }
+  if(!path.length) currentData=next;
+  else getParent(path)[path[path.length-1]]=next;
+  syncToInput();
+  return true;
+}
+
+function renameKey(path,nextKey){
+  nextKey=nextKey.trim();
+  if(!path.length||!nextKey) return false;
+  const parent=getParent(path), oldKey=path[path.length-1];
+  if(Array.isArray(parent)) return false;
+  if(nextKey!==String(oldKey) && Object.prototype.hasOwnProperty.call(parent,nextKey)){
+    alert('该键名已存在，请换一个键名。'); return false;
+  }
+  if(nextKey!==String(oldKey)){
+    const replacement={};
+    Object.keys(parent).forEach(k=>{ replacement[k===String(oldKey)?nextKey:k]=parent[k]; });
+    const parentPath=path.slice(0,-1);
+    if(!parentPath.length) currentData=replacement;
+    else getParent(parentPath)[parentPath[parentPath.length-1]]=replacement;
+  }
+  syncToInput();
+  return true;
+}
+
+function addChild(path,type){
+  const target=path.length ? path.reduce((v,k)=>v[k],currentData) : currentData;
+  let key;
+  if(type==='object'){
+    key=prompt('请输入新键名：');
+    if(key===null)return;
+    key=key.trim();
+    if(!key){ alert('键名不能为空。'); return; }
+    if(Object.prototype.hasOwnProperty.call(target,key)){ alert('该键名已存在。'); return; }
+  }
+  const raw=prompt('请输入 JSON 值（字符串需要双引号）：','null');
+  if(raw===null)return;
+  let value;
+  try{ value=JSON.parse(raw); }
+  catch(e){ alert('输入的值不是合法 JSON。'); return; }
+  if(type==='array') target.push(value); else target[key]=value;
+  syncToInput();
+}
+
+function deleteAt(path){
+  if(!path.length||!confirm('确定删除这个成员吗？'))return;
+  const parent=getParent(path), key=path[path.length-1];
+  if(Array.isArray(parent)) parent.splice(Number(key),1); else delete parent[key];
+  syncToInput();
 }
 
 function expandAll(open){ document.querySelectorAll('.jnode').forEach(n=>n.classList.toggle('collapsed',!open)); }

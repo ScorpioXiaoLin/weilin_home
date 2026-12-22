@@ -23,3 +23,11 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   font-size:14px;line-height:1.6;transition:background .25s,color .25s;
 }
+
+/* 工具页统一内容宽度，减少宽屏下两侧空白并保持各页面对齐 */
+body>.wrap{
+  width:100%;
+  max-width:1120px!important;
+  margin-left:auto;
+  margin-right:auto;
+}

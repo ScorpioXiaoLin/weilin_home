@@ -16,9 +16,15 @@
   /* 长度 */
   .len-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .len-head .lbl{font-size:13px;color:var(--text)}
-  .len-val{font-family:Consolas,monospace;font-size:14px;font-weight:700;background:var(--bg-card2);border:1px solid var(--border);border-radius:7px;padding:4px 12px;min-width:52px;text-align:center}
-  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+  .len-options{display:grid;grid-template-columns:repeat(3,72px) minmax(120px,1fr);gap:8px}
+  .len-preset{font-family:inherit;font-size:13px;background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:7px;padding:8px 10px;cursor:pointer}
+  .len-preset:hover{background:var(--bg-hover);color:var(--text)}
+  .len-preset.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .len-custom{min-width:0;font-family:inherit;font-size:13px;background:var(--bg-input);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:8px 10px;outline:none}
+  .len-custom:focus{border-color:var(--accent)}
+  input[type=range]{width:100%;margin-top:12px;accent-color:var(--accent);cursor:pointer}
   .len-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:2px}
+  @media(max-width:520px){.len-options{grid-template-columns:repeat(3,1fr)}.len-custom{grid-column:1/-1}}
   .sect-lbl{font-size:12px;color:var(--text2);margin:20px 0 10px}
   .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
   .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text);cursor:pointer}
@@ -57,10 +63,15 @@
       <div class="ctitle">⚙️ 生成选项</div>
 
       <div class="len-head">
-        <span class="lbl">长度: <span id="lenLabel">16</span></span>
-        <span class="len-val" id="lenVal">16</span>
+        <span class="lbl">字符串长度</span>
       </div>
-      <input id="len" type="range" min="4" max="128" value="16" />
+      <div class="len-options">
+        <button type="button" class="len-preset" data-len="8">8 位</button>
+        <button type="button" class="len-preset active" data-len="16">16 位</button>
+        <button type="button" class="len-preset" data-len="32">32 位</button>
+        <input id="len" class="len-custom" type="number" min="4" max="128" value="16" placeholder="自定义长度" />
+      </div>
+      <input id="lenRange" type="range" min="4" max="128" value="16" />
       <div class="len-scale"><span>4</span><span>64</span><span>128</span></div>
 
       <div class="sect-lbl">包含字符：</div>
@@ -119,9 +130,30 @@ const TYPE_LABEL={lower:'小写字母',upper:'大写字母',digit:'数字',symbo
 
 let recent=[];
 
-/* 长度滑块 */
+/* 长度预设与自定义输入 */
+function updateLengthState(){
+  const value=parseInt($('len').value,10);
+  document.querySelectorAll('.len-preset').forEach(button=>{
+    button.classList.toggle('active',parseInt(button.dataset.len,10)===value);
+  });
+}
+document.querySelectorAll('.len-preset').forEach(button=>{
+  button.addEventListener('click',()=>{
+    $('len').value=button.dataset.len;
+    $('lenRange').value=button.dataset.len;
+    updateLengthState();
+    autoMaybe();
+  });
+});
 $('len').addEventListener('input',()=>{
-  const v=$('len').value; $('lenVal').textContent=v; $('lenLabel').textContent=v;
+  const value=parseInt($('len').value,10);
+  if(Number.isInteger(value)&&value>=4&&value<=128) $('lenRange').value=value;
+  updateLengthState();
+  autoMaybe();
+});
+$('lenRange').addEventListener('input',()=>{
+  $('len').value=$('lenRange').value;
+  updateLengthState();
   autoMaybe();
 });
 /* 选项改变 */
@@ -147,6 +179,8 @@ function selectedTypes(){
 function generate(){
   const types=selectedTypes();
   if(!types.length){ toast('请至少选择一种字符类型'); return; }
+  const len=parseInt($('len').value,10);
+  if(!Number.isInteger(len)||len<4||len>128){ toast('长度请输入 4–128 之间的整数'); return; }
   const noSim=$('noSimilar').checked;
   // 组装可用池
   const pools=types.map(t=>{
@@ -156,7 +190,6 @@ function generate(){
   }).filter(x=>x.p.length);
   if(!pools.length){ toast('排除相似字符后无可用字符'); return; }
 
-  const len=parseInt($('len').value,10);
   const all=pools.map(x=>x.p).join('');
   const chars=[];
   // 保证每种已选类型至少 1 个（长度足够时）

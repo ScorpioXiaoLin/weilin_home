@@ -9,10 +9,10 @@
   /* 首页外壳专属额外变量（侧栏底色、阴影、辉光） */
   :root[data-theme="dark"]{--bg-side:#141414;--shadow:0 24px 60px rgba(0,0,0,.5);--glow:rgba(79,142,247,.22)}
   :root[data-theme="light"]{--bg-side:#ffffff;--shadow:0 20px 50px rgba(60,80,120,.14);--glow:rgba(47,107,239,.14)}
-  html,body{height:100%}
+  html,body{height:100%;overflow:hidden}
   a{color:inherit;text-decoration:none}
 
-  .layout{display:flex;min-height:100vh}
+  .layout{display:flex;width:100%;height:100vh;min-height:0;overflow:hidden}
 
   /* ===== 左侧导航 ===== */
   .side{
@@ -38,7 +38,7 @@
   .side-foot{padding:14px 18px;border-top:1px solid var(--border);color:var(--text3);font-size:11.5px}
 
   /* ===== 右侧主区 ===== */
-  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .main{height:100vh;flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
   .topbar{height:60px;flex-shrink:0;border-bottom:1px solid var(--border);background:var(--bg);
     display:flex;align-items:center;gap:12px;padding:0 22px;position:sticky;top:0;z-index:15;transition:background .25s}
   .hamb{display:none;background:transparent;border:1px solid var(--border);color:var(--text2);
@@ -50,26 +50,22 @@
     width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;transition:.15s}
   .icon-btn:hover{background:var(--bg-hover);color:var(--text);border-color:var(--border2)}
   .icon-btn svg{width:18px;height:18px}
-  .open-new{font-size:12.5px;color:var(--text2);border:1px solid var(--border);border-radius:9px;
-    padding:0 14px;height:38px;display:none;align-items:center;gap:6px;transition:.15s}
-  .open-new:hover{background:var(--bg-hover);color:var(--text)}
-
-  .content{flex:1;position:relative;overflow:auto}
+  .content{flex:1;min-width:0;min-height:0;position:relative;overflow-x:hidden;overflow-y:auto}
 
   /* ===== 首页视图 ===== */
-  .home{padding:44px 40px 60px;position:relative;animation:fade .4s ease}
+  .home{min-width:0;padding:44px 40px 60px;position:relative;overflow:hidden;animation:fade .4s ease}
   @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .home::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;
     background:radial-gradient(circle,var(--glow),transparent 70%);filter:blur(70px);top:-140px;right:-60px;z-index:0;pointer-events:none}
-  .home-inner{position:relative;z-index:1;max-width:920px}
+  .home-inner{position:relative;z-index:1;max-width:1120px}
   .badge{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--accent-bg);
     color:var(--accent);font-size:12px;font-weight:600;border:1px solid var(--border);margin-bottom:18px}
   .home h1{font-size:32px;font-weight:800;letter-spacing:-.5px}
   .home h1 .grad{background:linear-gradient(90deg,var(--accent),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
   .home .sub{color:var(--text2);font-size:15px;margin:14px 0 0;max-width:560px}
 
-  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:38px}
-  .dcard{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:20px;
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:38px}
+  .dcard{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:20px 20px 50px;
     cursor:pointer;transition:.18s;position:relative;overflow:hidden}
   .dcard:hover{border-color:var(--border2);transform:translateY(-4px);box-shadow:var(--shadow)}
   .dcard.soon{cursor:default;opacity:.7}
@@ -78,7 +74,7 @@
     display:flex;align-items:center;justify-content:center;font-size:21px;margin-bottom:14px}
   .dcard h3{font-size:16px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
   .dcard p{color:var(--text2);font-size:13px}
-  .dcard .go{margin-top:14px;font-size:13px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:6px}
+  .dcard .go{position:absolute;right:20px;bottom:18px;color: #89cf43;margin:0;font-size:13px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:6px}
   .tag-soon{font-size:10px;color:var(--text3);border:1px solid var(--border);border-radius:99px;padding:1px 8px;font-weight:500}
 
   /* 首页浮动预览示意 */
@@ -117,7 +113,7 @@
   <aside class="side" id="side">
     <div class="brand">
       <div class="logo">WL</div>
-      <div class="brand-t"><b>简易工具台</b><span>Demo & 工具集</span></div>
+      <div class="brand-t"><b>简易工具台</b><span>WeiLin Tools</span></div>
     </div>
     <nav class="nav" id="nav">
       <div class="nav-label">导航</div>
@@ -133,9 +129,8 @@
   <div class="main">
     <header class="topbar">
       <button class="hamb" id="hamb">☰</button>
-      <div class="crumb" id="crumb">首页<small id="crumb-sub">选择左侧的演示开始</small></div>
+      <div class="crumb" id="crumb">首页<small id="crumb-sub">选择左侧的工具开始使用</small></div>
       <div class="top-actions">
-        <a class="open-new" id="openNew" target="_blank" rel="noopener">↗ 新窗口打开</a>
         <button class="icon-btn" id="themeBtn" title="切换主题" aria-label="切换主题"></button>
       </div>
     </header>
@@ -146,7 +141,7 @@
         <div class="home-inner">
           <span class="badge">V2.2</span>
           <h1>工具、演示<span class="grad">工作台</span></h1>
-          <p class="sub">集中管理各类静态演示与工具。从左侧选择，或点击下方卡片进入对应 demo。</p>
+          <p class="sub">集中管理各类静态演示与工具。从左侧选择，或点击下方卡片进入对应工具。</p>
 
           <div class="cards" id="cards"></div>
 
@@ -175,17 +170,18 @@ const DEMOS = [
   { id:'json',       title:'JSON 工具', desc:'解析 / 格式化 / 压缩 / 折叠展开 / 搜索高亮，左右对照。', icon:'📋', file:'tools/json.html', ready:true },
   { id:'timestamp',  title:'时间戳转换', desc:'时间戳与日期互转，支持时区、单位切换与批量转换。', icon:'⏱️', file:'tools/timestamp.html', ready:true },
   { id:'imagegen',   title:'图片生成', desc:'Canvas 绘制数字/文字，自定义内容与画布尺寸、预设字号，文字位置预设/坐标与越界提示，支持序列批量生成并打包 PNG。', icon:'🖼️', file:'tools/imagegen.html', ready:true },
+  { id:'imagecompress', title:'图片压缩', desc:'限制图片体积和长宽尺寸，支持多图批量压缩、压缩前后对比及下载。', icon:'🗜️', file:'tools/imagecompress.html', ready:true },
   { id:'regex',      title:'正则提取', desc:'粘贴文本按正则提取/高亮/替换，含表达式校验、常用表达式库，并可由示例内容反向生成正则。', icon:'🔍', file:'tools/regex.html', ready:true },
   { id:'random',     title:'随机字符串', desc:'按字符类型与长度生成随机字符串，支持排除相似字符、更改自动生成与最近生成记录。', icon:'🎲', file:'tools/random.html', ready:true },
   { id:'calculator', title:'佣金计算器', desc:'分销关系链分层佣金测算，支持 V1/V2/V3 阻断与团队流水规则。', icon:'💰', file:'tools/calculator.html', ready:true },
   { id:'qrcode',     title:'二维码生成/解析', desc:'粘贴链接生成二维码，上传图片识别二维码内容，并在本地保存历史记录。', icon:'▦', file:'tools/qrcode.html', ready:true },
-  { id:'more',       title:'更多工具', desc:'后续新增的静态演示都会出现在这里。', icon:'✨', file:'', ready:false },
+  { id:'more',       title:'更多工具', desc:'后续新增的工具都会出现在这里。', icon:'✨', file:'', ready:false },
 ];
 
 const $ = s => document.querySelector(s);
 const navDemos = $('#nav-demos'), cards = $('#cards');
 const homeView = $('#homeView'), frameView = $('#frameView'), placeholder = $('#placeholder');
-const crumb = $('#crumb'), crumbSub = $('#crumb-sub'), openNew = $('#openNew');
+const crumb = $('#crumb'), crumbSub = $('#crumb-sub');
 const side = $('#side'), scrim = $('#scrim');
 
 /* 构建左侧导航 + 首页卡片 */
@@ -238,7 +234,6 @@ function go(id){
   if(id==='home'){
     setActive('home'); showView('home');
     crumb.childNodes[0].nodeValue='首页'; crumbSub.textContent='聚合常用的小工具，方便日常使用';
-    openNew.style.display='none';
     history.replaceState(null,'','#');
     return;
   }
@@ -250,12 +245,10 @@ function go(id){
   history.replaceState(null,'','#'+id);
   if(d.ready && d.file){
     showFrame(d);
-    openNew.href = d.file; openNew.style.display='inline-flex';
     showView('frame');
   }else{
     $('#ph-title').textContent = d.title + ' · 即将上线';
     $('#ph-desc').textContent = d.desc;
-    openNew.style.display='none';
     showView('placeholder');
   }
 }
@@ -276,11 +269,20 @@ function syncFrame(t, target){               // 把主题广播给右侧 iframe 
 function applyTheme(t){
   root.setAttribute('data-theme', t);
   themeBtn.innerHTML = t==='dark' ? ICON.sun : ICON.moon; // 暗色时显示太阳（点击切亮）
-  localStorage.setItem('yb-theme', t);
   syncFrame(t);
 }
-themeBtn.onclick = ()=>applyTheme(root.getAttribute('data-theme')==='dark'?'light':'dark');
-applyTheme(localStorage.getItem('yb-theme') || 'dark');
+let themeManuallyChanged=false;
+themeBtn.onclick = ()=>{
+  themeManuallyChanged=true;
+  applyTheme(root.getAttribute('data-theme')==='dark'?'light':'dark');
+};
+// 按访问设备的本地时间自动选择初始主题：07:00–18:59 明亮，其余暗夜。
+function themeByLocalTime(){
+  const hour=new Date().getHours();
+  return hour>=7 && hour<19 ? 'light' : 'dark';
+}
+applyTheme(themeByLocalTime());
+setInterval(()=>{ if(!themeManuallyChanged) applyTheme(themeByLocalTime()); },60000);
 
 /* ===== 移动端侧栏 ===== */
 function openSide(){ side.classList.add('open'); scrim.classList.add('show'); }

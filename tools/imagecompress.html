@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图片压缩</title>
+<link rel="stylesheet" href="../common.css" />
+<style>
+  .wrap{max-width:1120px;margin:0 auto;padding:24px 20px 60px}
+  h1{font-size:18px;margin-bottom:5px}.lead{font-size:12px;color:var(--text2);margin-bottom:18px}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px}
+  .settings{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:14px}
+  @media(max-width:700px){.settings{grid-template-columns:1fr}}
+  .fld{display:flex;flex-direction:column;gap:6px}
+  label{font-size:12px;color:var(--text2)}
+  input,select{width:100%;font-family:inherit;font-size:13px;background:var(--bg-input);color:var(--text);border:1px solid var(--border2);border-radius:7px;padding:9px 10px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  .unit{position:relative}.unit input{padding-right:44px}.unit span{position:absolute;right:11px;bottom:9px;color:var(--text3);font-size:12px}
+  .drop{min-height:180px;border:1px dashed var(--border2);border-radius:11px;background:var(--bg-input);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-bg)}
+  .drop-icon{font-size:30px;margin-bottom:8px}.drop-title{font-weight:650}.drop-sub{font-size:12px;color:var(--text3);margin-top:5px}
+  .selected-preview{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;text-align:left;max-height:330px;overflow:auto}
+  .selected-preview[hidden]{display:none}
+  .selected-item{min-width:0;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .selected-image{height:92px;display:flex;align-items:center;justify-content:center;background:var(--bg-card2)}
+  .selected-image img{width:100%;height:100%;object-fit:contain}
+  .selected-info{padding:7px 8px}.selected-name{font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .selected-size{font-size:10px;color:var(--text3);margin-top:2px}
+  .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:14px}
+  button{font-family:inherit;font-size:13px;border:1px solid var(--border2);border-radius:8px;background:transparent;color:var(--text2);padding:8px 14px;cursor:pointer}
+  button:hover{background:var(--bg-hover);color:var(--text)}button.p{background:var(--accent);color:#fff;border-color:transparent;font-weight:650}
+  button:disabled{opacity:.45;cursor:not-allowed}.count{margin-left:auto;color:var(--text3);font-size:12px}
+  .notice{font-size:11.5px;color:var(--text3);margin-top:12px}
+  .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .result{min-width:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg-card2)}
+  .preview{height:150px;display:flex;align-items:center;justify-content:center;background:var(--bg-input);padding:8px}
+  .preview img{max-width:100%;max-height:100%;object-fit:contain}
+  .result-body{padding:11px}.name{font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:11px;color:var(--text3)}
+  .meta b{display:block;color:var(--text2);font-weight:550}.saved{color:var(--green)!important}
+  .result-actions{display:flex;gap:7px;margin-top:10px}.result-actions button{flex:1;padding:6px 9px;font-size:12px}
+  .empty{color:var(--text3);font-size:12.5px;text-align:center;padding:28px}
+  .progress{height:4px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:12px}.progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>图片压缩工具</h1>
+  <p class="lead">限制文件大小和图片长宽，支持多图批量处理。所有操作均在本地浏览器完成，不会上传图片。</p>
+
+  <div class="card">
+    <div class="settings">
+      <div class="fld"><label for="maxMB">最大文件大小</label><div class="unit"><input id="maxMB" type="number" min="0.05" max="50" step="0.05" value="0.5" /><span>MB</span></div></div>
+      <div class="fld"><label for="maxSide">最大长宽尺寸</label><div class="unit"><input id="maxSide" type="number" min="64" max="10000" step="1" value="800" /><span>px</span></div></div>
+      <div class="fld"><label for="format">输出格式</label><select id="format"><option value="auto">自动（保留原格式）</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <input id="files" type="file" accept="image/*" multiple hidden />
+    <div class="drop" id="drop">
+      <div id="dropPrompt"><div class="drop-icon">🗜️</div><div class="drop-title">点击选择或拖放图片到此处</div><div class="drop-sub">支持 JPG、PNG、WebP 等常见格式，可同时选择多张</div></div>
+      <div id="selectedPreview" class="selected-preview" hidden></div>
+    </div>
+    <div class="actions">
+      <button class="p" id="compress" disabled>开始压缩</button>
+      <button id="downloadAll" disabled>下载全部</button>
+      <button id="clear" disabled>清空</button>
+      <span class="count" id="count">已选择 0 张图片</span>
+    </div>
+    <div class="progress" id="progress" hidden><span id="progressBar"></span></div>
+    <div class="notice">提示：JPEG/WebP 会自动寻找满足目标大小的最高质量；PNG 主要通过缩小尺寸减小体积。透明图片转 JPEG 时将使用白色背景。</div>
+  </div>
+
+  <div class="card">
+    <div id="results" class="results"><div class="empty">压缩结果将在这里显示</div></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let selected=[], outputs=[], selectedPreviewUrls=[];
+
+function sizeText(bytes){
+  return bytes>=1048576?(bytes/1048576).toFixed(2)+' MB':(bytes/1024).toFixed(bytes<10240?1:0)+' KB';
+}
+function escapeHtml(text){
+  return String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+function safeName(name){return name.replace(/[\\/:*?"<>|]/g,'_');}
+function outputName(name,mime){
+  const base=name.replace(/\.[^.]+$/,'');
+  const ext=mime==='image/png'?'.png':mime==='image/webp'?'.webp':'.jpg';
+  return safeName(base)+'_compressed'+ext;
+}
+function clearOutputs(){
+  outputs.forEach(item=>URL.revokeObjectURL(item.url));
+  outputs=[];
+}
+function clearSelectedPreviews(){
+  selectedPreviewUrls.forEach(url=>URL.revokeObjectURL(url));
+  selectedPreviewUrls=[];
+}
+function renderSelected(){
+  clearSelectedPreviews();
+  if(!selected.length){
+    $('dropPrompt').hidden=false;$('selectedPreview').hidden=true;$('selectedPreview').innerHTML='';
+    return;
+  }
+  selectedPreviewUrls=selected.map(file=>URL.createObjectURL(file));
+  $('selectedPreview').innerHTML=selected.map((file,index)=>`<div class="selected-item">
+    <div class="selected-image"><img src="${selectedPreviewUrls[index]}" alt="" /></div>
+    <div class="selected-info"><div class="selected-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
+    <div class="selected-size">${sizeText(file.size)}</div></div></div>`).join('');
+  $('dropPrompt').hidden=true;$('selectedPreview').hidden=false;
+}
+function setFiles(files){
+  const incoming=[...files].filter(file=>file.type.startsWith('image/'));
+  if(!incoming.length)return;
+  selected=incoming;
+  clearOutputs();
+  renderSelected();
+  $('results').innerHTML='<div class="empty">已选择图片，点击“开始压缩”</div>';
+  $('count').textContent='已选择 '+selected.length+' 张图片';
+  $('compress').disabled=false;$('clear').disabled=false;$('downloadAll').disabled=true;
+}
+
+function loadImage(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file), image=new Image();
+    image.onload=()=>{URL.revokeObjectURL(url);resolve(image);};
+    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('图片读取失败'));};
+    image.src=url;
+  });
+}
+function canvasBlob(canvas,mime,quality){
+  return new Promise(resolve=>canvas.toBlob(resolve,mime,quality));
+}
+function draw(image,width,height,mime){
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');
+  if(mime==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);}
+  ctx.drawImage(image,0,0,width,height);
+  return canvas;
+}
+async function encodeAtBestQuality(canvas,mime,target){
+  if(mime==='image/png')return canvasBlob(canvas,mime);
+  let low=.32,high=.94,best=null;
+  for(let i=0;i<7;i++){
+    const quality=(low+high)/2,blob=await canvasBlob(canvas,mime,quality);
+    if(blob&&blob.size<=target){best=blob;low=quality;}else high=quality;
+  }
+  return best||canvasBlob(canvas,mime,.3);
+}
+async function compressOne(file,target,maxSide,requestedFormat){
+  const image=await loadImage(file);
+  const scale=Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight));
+  let width=Math.max(1,Math.round(image.naturalWidth*scale));
+  let height=Math.max(1,Math.round(image.naturalHeight*scale));
+  let mime=requestedFormat==='auto'?(file.type==='image/png'?'image/png':file.type==='image/webp'?'image/webp':'image/jpeg'):requestedFormat;
+  let blob,canvas;
+  for(let attempt=0;attempt<7;attempt++){
+    canvas=draw(image,width,height,mime);
+    blob=await encodeAtBestQuality(canvas,mime,target);
+    if(blob&&blob.size<=target)break;
+    width=Math.max(1,Math.round(width*.85));height=Math.max(1,Math.round(height*.85));
+  }
+  if(!blob)throw new Error('浏览器无法导出该格式');
+  return {file,blob,width:canvas.width,height:canvas.height,mime,url:URL.createObjectURL(blob)};
+}
+
+function renderResults(){
+  if(!outputs.length){$('results').innerHTML='<div class="empty">没有可显示的压缩结果</div>';return;}
+  $('results').innerHTML=outputs.map((item,index)=>{
+    const saved=(1-item.blob.size/item.file.size)*100;
+    return `<article class="result"><div class="preview"><img src="${item.url}" alt="" /></div><div class="result-body">
+      <div class="name" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</div>
+      <div class="meta"><div>压缩前<b>${sizeText(item.file.size)}</b></div><div>压缩后<b>${sizeText(item.blob.size)}</b></div>
+      <div>输出尺寸<b>${item.width} × ${item.height}</b></div><div>体积变化<b class="${saved>0?'saved':''}">${saved>=0?'减少 '+saved.toFixed(1)+'%':'增加 '+Math.abs(saved).toFixed(1)+'%'}</b></div></div>
+      <div class="result-actions"><button onclick="downloadOne(${index})">下载图片</button></div></div></article>`;
+  }).join('');
+}
+function downloadOne(index){
+  const item=outputs[index],a=document.createElement('a');
+  a.href=item.url;a.download=outputName(item.file.name,item.mime);a.click();
+}
+
+$('drop').addEventListener('click',()=>$('files').click());
+$('files').addEventListener('change',e=>{setFiles(e.target.files);e.target.value='';});
+['dragenter','dragover'].forEach(type=>$('drop').addEventListener(type,e=>{e.preventDefault();$('drop').classList.add('over');}));
+['dragleave','drop'].forEach(type=>$('drop').addEventListener(type,e=>{e.preventDefault();$('drop').classList.remove('over');}));
+$('drop').addEventListener('drop',e=>setFiles(e.dataTransfer.files));
+
+$('compress').addEventListener('click',async()=>{
+  const maxMB=parseFloat($('maxMB').value),maxSide=parseInt($('maxSide').value,10);
+  if(!(maxMB>0)||!(maxSide>=64)){alert('请输入有效的文件大小和长宽尺寸。');return;}
+  clearOutputs();$('compress').disabled=true;$('progress').hidden=false;$('progressBar').style.width='0';
+  $('results').innerHTML='<div class="empty">正在压缩，请稍候…</div>';
+  for(let i=0;i<selected.length;i++){
+    try{outputs.push(await compressOne(selected[i],maxMB*1048576,maxSide,$('format').value));}
+    catch(error){console.error(selected[i].name,error);}
+    $('progressBar').style.width=((i+1)/selected.length*100)+'%';
+  }
+  renderResults();$('compress').disabled=false;$('downloadAll').disabled=!outputs.length;
+  setTimeout(()=>$('progress').hidden=true,500);
+});
+$('downloadAll').addEventListener('click',async()=>{
+  for(let i=0;i<outputs.length;i++){downloadOne(i);await new Promise(resolve=>setTimeout(resolve,220));}
+});
+$('clear').addEventListener('click',()=>{
+  selected=[];clearOutputs();renderSelected();$('count').textContent='已选择 0 张图片';
+  $('results').innerHTML='<div class="empty">压缩结果将在这里显示</div>';
+  $('compress').disabled=true;$('downloadAll').disabled=true;$('clear').disabled=true;
+});
+window.addEventListener('beforeunload',()=>{clearOutputs();clearSelectedPreviews();});
+</script>
+<script src="../common.js"></script>
+</body>
+</html>
